@@ -4,7 +4,7 @@ import ts from 'typescript';
 fs.mkdirSync('.check',{recursive:true});
 const out='.check/planner-check.mjs';
 fs.writeFileSync(out,ts.transpileModule(fs.readFileSync('src/apps/ucsb/planner.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText);
-const {defaultState,flightCost,allocation,spent,stateSchema,normalizeState,homeCoverage,homeCost,securedStay}=await import('../'+out+'?t='+Date.now());
+const {defaultState,flightCost,allocation,spent,stateSchema,normalizeState,homeCoverage,homeCost,securedStay,flightTimes}=await import('../'+out+'?t='+Date.now());
 const s=structuredClone(defaultState);
 assert.equal(allocation(s),26000000);
 assert.equal(Math.max(s.settings.total,allocation(s),spent(s))-s.settings.support,16000000);
@@ -45,3 +45,14 @@ const signed={...hs,homes:[{...h,status:'signed'},{...h,id:'h2',from:'2027-06-01
 assert.equal(securedStay(signed).days,180,'Overlapping signed contracts count once and clip to the stay');
 console.log('12 budget, currency, baggage, incomplete-cost and date validation checks passed.');
 console.log('12 housing shortlist compatibility, coverage and cost checks passed.');
+// 항공편 시각: 하위 호환, 서울/LA 환산(겨울·여름 시간), 미입력
+const lf={...defaultState,flights:[f]},nf=normalizeState(lf).flights[0];
+assert.equal(stateSchema.safeParse(lf).success,true,'Flights saved before times existed must still validate');
+assert.equal(nf.legs.out.dep,'','Old flights load with empty times');
+assert.equal(flightTimes(nf)[0].dep,null);assert.equal(flightTimes(f)[1].minutes,null,'Missing legs must not crash');
+const tf={...nf,legs:{out:{no:'A1',dep:'2027-01-15T19:00',arr:'2027-01-15T13:00'},in:{no:'A2',dep:'2027-07-15T13:00',arr:'2027-07-16T18:00'}}};
+const [ob,ib]=flightTimes(tf);
+assert.equal(ob.dep.la,'1/15(금) 02:00','Winter: LA is 17 hours behind Seoul');assert.equal(ob.arr.seoul,'1/16(토) 06:00');assert.equal(ob.minutes,660);
+assert.equal(ib.dep.seoul,'7/16(금) 05:00','Summer: LA is 16 hours behind Seoul');assert.equal(ib.arr.la,'7/16(금) 02:00');assert.equal(ib.minutes,780);
+assert.equal(stateSchema.safeParse({...lf,flights:[{...tf,legs:{...tf.legs,in:{no:'',dep:'2027-07-15T25:00',arr:''}}}]}).success,false,'Invalid clock time is rejected');
+console.log('11 flight time compatibility and Seoul/LA conversion checks passed.');
