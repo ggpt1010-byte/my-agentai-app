@@ -3,11 +3,17 @@ const amount=z.number().finite().min(0).max(10000000000);
 const date=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(v=>!Number.isNaN(Date.parse(v+'T00:00:00Z')),'올바른 날짜를 입력하세요');
 const str=z.string().max(1000);
 const history=z.object({date, fare:amount, extra:amount, rate:z.number().positive().max(100000)});
+// 항공편 현지 시각 'YYYY-MM-DDTHH:mm' (미입력은 '')
+const localTime=z.union([z.literal(''),z.string().regex(/^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/).refine(v=>!Number.isNaN(Date.parse(v+':00Z')),'올바른 시각을 입력하세요')]);
+const leg=z.object({no:str,dep:localTime,arr:localTime});
+const noLeg={no:'',dep:'',arr:''};
 export const stateSchema=z.object({
  settings:z.object({depart:date,ret:date, prepStart:date, total:amount,support:amount,personal:amount,rate:z.number().positive().max(100000),months:z.number().min(0.1).max(60),bags:z.number().int().min(1).max(2)}).refine(s=>s.ret>s.depart && s.depart>s.prepStart,'일정 순서를 확인하세요'),
  budgets:z.array(z.object({id:str,name:str,amount,monthly:z.boolean()})).max(40),
  expenses:z.array(z.object({id:str,name:str,category:str,amount,currency:z.enum(['KRW','USD']),date,note:str})).max(3000),
- flights:z.array(z.object({id:str,name:str,airport:z.enum(['LAX','SFO','SBA']),currency:z.enum(['KRW','USD']),fare:amount.nullable(),extra:amount.nullable(),extraForBags:z.number().int().min(1).max(2),outBags:z.number().int().min(0).max(2),inBags:z.number().int().min(0).max(2),hours:z.number().min(0).max(100),stops:z.number().int().min(0).max(5),url:str,note:str,history:z.array(history).max(1000)})).max(100),
+ flights:z.array(z.object({id:str,name:str,airport:z.enum(['LAX','SFO','SBA']),currency:z.enum(['KRW','USD']),fare:amount.nullable(),extra:amount.nullable(),extraForBags:z.number().int().min(1).max(2),outBags:z.number().int().min(0).max(2),inBags:z.number().int().min(0).max(2),hours:z.number().min(0).max(100),stops:z.number().int().min(0).max(5),url:str,note:str,history:z.array(history).max(1000),
+  // 편명과 시각 — 이전 저장 데이터에는 없으므로 기본값은 미입력 (하위 호환)
+  legs:z.object({out:leg,in:leg}).default({out:noLeg,in:noLeg})})).max(100),
  selectedFlight:str.nullable(),
  transports:z.array(z.object({id:str,airport:z.enum(['LAX','SFO','SBA']),name:str,cost:amount.nullable(),currency:z.enum(['KRW','USD']),hours:z.number().min(0).max(100).nullable(),transfers:z.number().int().min(0).max(20),note:str,selected:z.boolean()})).max(100),
  tasks:z.array(z.object({id:str,title:str,category:str,due:date,done:z.boolean()})).max(1000),
@@ -35,6 +41,20 @@ export function flightCost(s:Planner,f:Planner['flights'][number]){
  const air=f.fare===null||(!enough&&extra===null)?null:krw((f.fare||0)+(enough?0:(extra||0)),f.currency,s.settings.rate);
  const t=transport(s,f.airport),ground=t&&t.cost!==null?krw(t.cost,t.currency,s.settings.rate):null;
  return {air,ground,total:air!==null&&ground!==null?air+ground:null,extraNeeded:!enough};
+}
+const SEOUL='Asia/Seoul',LA='America/Los_Angeles';
+const zoneParts=(ms:number,timeZone:string)=>Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(ms).map(p=>[p.type,p.value]));
+const zoneOffset=(ms:number,zone:string)=>{const p=zoneParts(ms,zone);return Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute)-ms;};
+/** 현지 시각 문자열을 실제 시점(ms)으로 바꿉니다. 미국 서머타임을 반영합니다. */
+function instant(local:string,zone:string){const wall=Date.parse(local+':00Z');return wall-zoneOffset(wall-zoneOffset(wall,zone),zone);}
+function clock(ms:number,zone:string){const p=zoneParts(ms,zone);return `${+p.month}/${+p.day}(${'일월화수목금토'[new Date(Date.UTC(+p.year,+p.month-1,+p.day)).getUTCDay()]}) ${p.hour}:${p.minute}`;}
+/** 구간별 출발·도착을 서울과 LA 시각으로 함께 보여줍니다. LAX·SFO·SBA는 모두 LA와 같은 시간대입니다. 미입력 시각은 null. */
+export function flightTimes(f:Planner['flights'][number]){
+ const at=(local:string|undefined,zone:string)=>{if(!local)return null;const ms=instant(local,zone);return {ms,seoul:clock(ms,SEOUL),la:clock(ms,LA)};};
+ return ([['out','가는 편',SEOUL,LA],['in','오는 편',LA,SEOUL]] as const).map(([id,label,from,to])=>{
+  const l=f.legs?.[id],dep=at(l?.dep,from),arr=at(l?.arr,to);
+  return {id,label,no:l?.no||'',dep,arr,minutes:dep&&arr?Math.round((arr.ms-dep.ms)/60000):null};
+ });
 }
 export type Home=Planner['homes'][number];
 export const homeStatuses=[{id:'idea',label:'관심'},{id:'contacted',label:'문의함'},{id:'touring',label:'투어·확인'},{id:'applied',label:'신청함'},{id:'signed',label:'계약 완료'},{id:'dropped',label:'제외'}] as const;
