@@ -1,5 +1,5 @@
 import type {ReactNode} from 'react';
-import {ExternalLink,GraduationCap,House,AlertCircle,CheckCircle2,Clock,KeyRound,MapPin,Phone,ShieldCheck} from 'lucide-react';
+import {ExternalLink,GraduationCap,House,AlertCircle,CheckCircle2,Clock,KeyRound,MapPin,Phone,ShieldCheck,Users,CalendarDays,MessageCircle,Cpu,Dumbbell,ShoppingBasket} from 'lucide-react';
 
 /* 정적 안내 콘텐츠 — 저장 데이터(planners)와 무관하며 스키마를 바꾸지 않습니다. */
 
@@ -167,7 +167,10 @@ export function PrearrivalGuide(){
  </>;
 }
 
-const housingLinks:{title:string,desc:string,href:string,tag:string,icon:any}[]=[
+type LinkItem={title:string,desc:string,href:string,tag:string,icon:any};
+function LinkCards({links}:{links:LinkItem[]}){return <div className="link-grid">{links.map(l=><a key={l.href} className="link-card" href={l.href} target="_blank" rel="noopener noreferrer"><span className="link-icon"><l.icon size={17}/></span><span className="link-text"><strong>{l.title} <ExternalLink size={11}/></strong><small>{l.desc}</small></span><span className="tag">{l.tag}</span></a>)}</div>}
+
+const housingLinks:LinkItem[]=[
  {title:'UCSB Rental Listings',desc:'UCSB 관계자 전용 매물. Faculty/Staff Login → UCSB login(NetID)으로 들어가요.',href:'https://rentallistings.housing.ucsb.edu/',tag:'공식 · 로그인',icon:KeyRound},
  {title:'Sublease 게시판',desc:'6개월 체류에 가장 맞는 서블렛·계약 양도 모음. 2월 입주 매물은 12월 말~1월에 많이 올라와요.',href:'https://rentallistings.housing.ucsb.edu/uscb-offcampus/subleases',tag:'핵심',icon:House},
  {title:'Faculty/Staff Registration',desc:'NetID 로그인이 안 될 때 방문연구자 계정 신청. Community Housing Office 승인 후 열람.',href:'https://rentallistings.housing.ucsb.edu/faculty_registration',tag:'대안',icon:KeyRound},
@@ -205,7 +208,7 @@ export function HousingGuide({depart,ret,mine,added,onAdd}:{depart:string,ret:st
   </div>
 
   <section className="panel"><div className="panel-head"><div><span className="eyebrow">WHERE TO SEARCH</span><h2>집 구하기 링크 <span className="count-badge">{housingLinks.length}</span></h2></div></div>
-   <div className="link-grid">{housingLinks.map(l=><a key={l.href} className="link-card" href={l.href} target="_blank" rel="noopener noreferrer"><span className="link-icon"><l.icon size={17}/></span><span className="link-text"><strong>{l.title} <ExternalLink size={11}/></strong><small>{l.desc}</small></span><span className="tag">{l.tag}</span></a>)}</div>
+   <LinkCards links={housingLinks}/>
    <div className="panel-foot">UCSB Community Housing Office · UCen 3151 · 805-893-4371 · housinginfo@housing.ucsb.edu<span>링크는 새 탭에서 열려요</span></div>
   </section>
 
@@ -255,5 +258,41 @@ export function HousingGuide({depart,ret,mine,added,onAdd}:{depart:string,ret:st
     <div className="panel-foot">의심되면 OISS에 물어보세요<span><Phone size={10}/> 805-893-2929</span></div>
    </section>
   </div>
+ </>;
+}
+
+const peopleLinks:LinkItem[]=[
+ {title:'English Conversation Club',desc:'OISS가 여는 무료 영어 회화 모임. 등록 없이 갈 수 있고 방문학자와 가족도 참여할 수 있어요.',href:'https://oiss.ucsb.edu/campus-engagement/english-conversation-club',tag:'추천',icon:MessageCircle},
+ {title:'OISS 교류 프로그램',desc:'International Education Week, 국제학생회(ISA) 등 국제 구성원 대상 프로그램 안내.',href:'https://oiss.ucsb.edu/campus-engagement',tag:'공식',icon:Users},
+ {title:'Shoreline 캠퍼스 행사',desc:'UCSB 행사와 동아리 플랫폼. 회화 모임의 요일·시간도 여기에 올라와요.',href:'https://shoreline.ucsb.edu/events',tag:'행사',icon:CalendarDays},
+ {title:'Korean Language Club',desc:'한국어를 배우는 학생과 한국어 사용자가 만나는 언어·문화 모임. 소식은 인스타그램 @ucsbklc.',href:'https://eastasian.ucsb.edu/language-culture-clubs/',tag:'한국 문화',icon:MessageCircle},
+ {title:'한인·한국 문화 동아리',desc:'Shoreline에서 korean으로 찾은 목록. Korean American Student Association(KASA) 등.',href:'https://shoreline.ucsb.edu/club_signup?view=all&search=korean',tag:'한국 문화',icon:Users},
+ {title:'UCSB IEEE',desc:'전기·컴퓨터공학 학생 지부. 프로젝트, 워크숍, 기업 설명회. 공대 학생 단체 페이지에 있어요.',href:'https://engineering.ucsb.edu/undergraduate/student-life-resources/engineering-student-organizations',tag:'전공',icon:Cpu},
+];
+const lifeLinks:LinkItem[]=[
+ {title:'Rec Cen 체육관',desc:'월 $45(교직원) 또는 $80(일반), 하루 $20. 방문학자에게 어느 요금이 적용되는지는 창구에서 확인하세요.',href:'https://recreation.ucsb.edu/about/memberships',tag:'운동',icon:Dumbbell},
+ {title:'아시아·국제 식료품점 안내',desc:"OISS가 만든 Goleta·Santa Barbara 마켓 지도(PDF). 한국 음식을 파는 Choi's Oriental Market 포함.",href:'https://oiss.ucsb.edu/sites/default/files/2026-06/UCSB%20Goleta%20%26%20SB%20International%20Market%20Guide%20%281%29.pdf',tag:'장보기',icon:ShoppingBasket},
+ {title:'주로스앤젤레스 총영사관',desc:'여권 분실, 사건·사고 때 연락할 곳. 대표번호 +1-213-385-9300.',href:'https://overseas.mofa.go.kr/us-losangeles-ko/index.do',tag:'도움',icon:ShieldCheck},
+];
+
+export function TogetherGuide(){
+ return <>
+  <div className="info-box"><Users size={20}/><span>처음에는 <strong>English Conversation Club</strong>이 가장 들어가기 쉬워요. 무료이고 등록이 필요 없으며, 방문학자도 참여할 수 있다고 OISS가 안내해요.</span></div>
+  <section className="panel"><div className="panel-head"><div><span className="eyebrow">MEET PEOPLE</span><h2>사람 만나기 <span className="count-badge">{peopleLinks.length}</span></h2></div></div>
+   <LinkCards links={peopleLinks}/>
+   <div className="panel-foot">학생 동아리는 방문학자가 정회원이 될 수 있는지 먼저 물어보세요<span>링크는 새 탭에서 열려요</span></div>
+  </section>
+  <section className="panel"><div className="panel-head"><div><span className="eyebrow">DAILY LIFE</span><h2>생활과 도움 <span className="count-badge">{lifeLinks.length}</span></h2></div></div>
+   <LinkCards links={lifeLinks}/>
+  </section>
+  <section className="panel"><div className="panel-head"><div><span className="eyebrow">FIRST MONTH</span><h2>도착 후 첫 한 달</h2></div></div>
+   <ol className="guide-steps">
+    <li><span>OISS 체크인 후 <b>J-1 오리엔테이션</b>에 참석해 다른 방문학자 만나기</span></li>
+    <li><span>Shoreline에서 <b>회화 모임 시간</b>을 확인하고 한 번 가 보기</span></li>
+    <li><span>연구실 사람들에게 <b>그룹 미팅과 점심 모임</b>이 있는지 물어보기</span></li>
+    <li><span>관심 있는 동아리 한 곳에 <b>방문학자도 참여할 수 있는지</b> 메시지 보내기</span></li>
+   </ol>
+   <div className="panel-foot">2026-12-22에 각 페이지를 확인했어요. 요금과 일정은 바뀔 수 있어요<span>UCSB 한인 대학원생회의 공식 페이지는 찾지 못했어요</span></div>
+  </section>
  </>;
 }
